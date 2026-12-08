@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Filmlerim">
+<meta name="theme-color" content="#14181c">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Film Günlüğüm</title>
+<style>
+:root{--bg:#14181c;--card:#1f252b;--card2:#2a323a;--tx:#e8eef2;--mu:#8a98a5;--gr:#00e054;--or:#ff8000;--bl:#40bcf4;--rd:#ff4d4f;--tabh:58px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif;font-size:15px}
+body.lock{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+#view{padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 90px)}
+h1{margin:4px 0 2px;font-size:26px;letter-spacing:-.4px}
+.sub{color:var(--mu);font-size:13px;margin-bottom:10px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 14px;border-radius:99px;background:var(--card);color:var(--mu);font-weight:600;font-size:14px}
+.chip.on{background:var(--gr);color:#04210f}
+.chip.g{font-size:12px;padding:4px 10px;background:var(--card2);color:var(--tx);font-weight:500}
+.bar{display:flex;gap:8px;align-items:center;margin:2px 0 10px;flex-wrap:wrap}
+.seg{display:flex;background:var(--card);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:6px 11px;border-radius:8px;color:var(--mu);font-size:14px}
+.seg button.on{background:var(--card2);color:var(--tx)}
+select,input[type=text],input[type=number],input[type=password],textarea{background:var(--card);border:1px solid var(--card2);border-radius:10px;padding:8px 10px;font-size:16px;max-width:100%}
+select{padding:7px 8px;font-size:14px}
+.sum{display:flex;gap:14px;color:var(--mu);font-size:13px;margin:0 0 12px;flex-wrap:wrap}
+.sum b{color:var(--tx)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cell{position:relative;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--card);display:block;width:100%;padding:0}
+.cell img{width:100%;height:100%;object-fit:cover;display:block}
+.ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-weight:600;font-size:13px;color:var(--mu);background:linear-gradient(160deg,#2a323a,#1a1f24)}
+.pill{position:absolute;left:5px;bottom:5px;font-size:13px;background:rgba(0,0,0,.7);border-radius:99px;padding:2px 6px;line-height:1.2}
+.pill.p{box-shadow:inset 0 0 0 1.5px var(--gr)}.pill.n{box-shadow:inset 0 0 0 1.5px var(--rd)}.pill.m{box-shadow:inset 0 0 0 1.5px var(--mu)}
+.rw{position:absolute;right:5px;top:5px;font-size:12px;font-weight:700;background:var(--or);color:#2a1300;border-radius:99px;padding:1px 7px}
+.q{position:absolute;right:5px;bottom:5px;font-size:11px;background:rgba(0,0,0,.7);border-radius:99px;padding:1px 6px;color:var(--or)}
+.empty{text-align:center;color:var(--mu);padding:50px 20px;line-height:1.6}
+#tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabh) + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);display:flex;background:rgba(20,24,28,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--card2);z-index:20}
+#tabs button{flex:1;color:var(--mu);font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#tabs button span{font-size:20px}
+#tabs button.on{color:var(--gr)}
+#fab{position:fixed;right:16px;bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 16px);width:54px;height:54px;border-radius:50%;background:var(--gr);color:#04210f;font-size:30px;font-weight:300;box-shadow:0 6px 18px rgba(0,0,0,.5);z-index:19;line-height:1}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 80px);background:var(--card2);padding:10px 16px;border-radius:12px;z-index:60;max-width:88%;text-align:center;font-size:14px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92%;overflow-y:auto;background:var(--bg);border-radius:18px 18px 0 0;z-index:41;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 24px);border-top:1px solid var(--card2)}
+.grab{width:40px;height:4px;background:var(--card2);border-radius:9px;margin:0 auto 12px}
+.dhead{display:flex;gap:14px;margin-bottom:12px}
+.dhead .pz{width:110px;flex:none;aspect-ratio:2/3;border-radius:8px;overflow:hidden;position:relative;background:var(--card)}
+.dhead img{width:100%;height:100%;object-fit:cover}
+.dhead h2{margin:0 0 4px;font-size:20px;line-height:1.2}
+.mu{color:var(--mu);font-size:13px}
+.plot{color:#c3ccd4;font-size:14px;line-height:1.5;margin:10px 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.lbl{color:var(--mu);font-size:13px;margin-top:14px;margin-bottom:6px}
+.stepper{display:flex;align-items:center;gap:14px}
+.stepper button{width:36px;height:36px;border-radius:50%;background:var(--card2);font-size:20px}
+.stepper b{min-width:24px;text-align:center;font-size:18px}
+.btn{display:block;width:100%;padding:12px;border-radius:12px;background:var(--card2);text-align:center;font-weight:600;margin-top:10px}
+.btn.pr{background:var(--gr);color:#04210f}
+.btn.dn{color:var(--rd)}
+.btn.sm{display:inline-block;width:auto;padding:8px 14px;margin:0}
+.res{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--card);align-items:center;width:100%;text-align:left}
+.res .t{width:44px;aspect-ratio:2/3;background:var(--card);border-radius:4px;overflow:hidden;flex:none}
+.res img{width:100%;height:100%;object-fit:cover}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:16px}
+.card p{margin:6px 0;color:var(--mu);font-size:13px;line-height:1.5}
+textarea{width:100%;min-height:160px;resize:vertical}
+input[type=password],input[type=text]{width:100%}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border-radius:14px;padding:14px}
+.kpi b{display:block;font-size:26px}
+.kpi span{color:var(--mu);font-size:12px}
+.brow{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.brow>span{width:84px;flex:none;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt{flex:1;height:8px;background:var(--card2);border-radius:9px;overflow:hidden}
+.bf{height:100%;background:var(--gr);border-radius:9px}
+.brow b{width:30px;text-align:right}
+a{color:var(--bl)}
+</style>
+</head>
+<body>
+<main id="view"></main>
+<button id="fab" data-act="add">+</button>
+<nav id="tabs">
+  <button data-act="tab" data-tab="log"><span>🎞️</span>Günlük</button>
+  <button data-act="tab" data-tab="stats"><span>📊</span>İstatistik</button>
+  <button data-act="tab" data-tab="set"><span>⚙️</span>Ayarlar</button>
+</nav>
+<div id="toast"></div>
+<div id="sheetRoot"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id' + Date.now() + Math.random().toString(16).slice(2));
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+
+/* ---------- IndexedDB ---------- */
+let db = null;
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('filmgunlugu', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore('films', { keyPath: 'id' });
+      d.createObjectStore('posters', { keyPath: 'key' });
+      d.createObjectStore('kv', { keyPath: 'k' });
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+const tx = (store, mode, fn) => new Promise((res, rej) => {
+  if (!db) return res(undefined);
+  const t = db.transaction(store, mode);
+  const out = fn(t.objectStore(store));
+  t.oncomplete = () => res(out && out.result);
+  t.onerror = () => rej(t.error);
+});
+const dbAll = s => tx(s, 'readonly', st => st.getAll()).then(r => r || []);
+const dbGet = (s, k) => tx(s, 'readonly', st => st.get(k));
+const dbPut = (s, v) => tx(s, 'readwrite', st => st.put(v));
+const dbDel = (s, k) => tx(s, 'readwrite', st => st.delete(k));
+const dbClear = s => tx(s, 'readwrite', st => st.clear());
+
+/* ---------- State ---------- */
+let films = [];
+let settings = { key: '' };
+const blobURLs = new Map();
+const ui = { tab: 'log', year: 'all', rate: 'all', genre: 'all', sort: 'new' };
+let busy = false;
+
+const saveFilm = f => dbPut('films', f);
+const saveSettings = () => dbPut('kv', { k: 'settings', v: settings });
+
+function posterSrc(f) {
+  if (f.imdbID && blobURLs.has(f.imdbID)) return blobURLs.get(f.imdbID);
+  return f.poster || '';
+}
+
+let toastT;
+function toast(msg, sticky) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(toastT);
+  if (!sticky) toastT = setTimeout(() => { t.style.display = 'none'; }, 3200);
+}
+
+/* ---------- Notes parser ---------- */
+function parseNotes(text, defYear) {
+  const out = [];
+  let year = defYear || 0;
+  const seq = {};
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/\u00a0/g, ' ').trim();
+    if (!line) continue;
+    const m = line.match(/^(\d{1,4})\s*[.)]\s*(.+)$/);
+    if (!m) {
+      const y = line.match(/^\D*((?:19|20)\d{2})\D*$/);
+      if (y) year = +y[1];
+      continue;
+    }
+    let t = m[2].trim();
+    let rating = 0, count = 1, changed = true;
+    while (changed) {
+      changed = false;
+      const rm = t.match(/\s*([+\-\u2212\u2013])\s*$/);
+      if (rm) { rating = rm[1] === '+' ? 1 : -1; t = t.slice(0, rm.index).trim(); changed = true; }
+      const cm = t.match(/\s*\(\s*[x\u00d7X]\s*(\d+)\s*\)\s*$/);
+      if (cm) { count = +cm[1]; t = t.slice(0, cm.index).trim(); changed = true; }
+    }
+    if (!t) continue;
+    seq[year] = (seq[year] || 0) + 1;
+    out.push({ id: uid(), year, idx: +m[1] || seq[year], title: t, count, rating, matched: false, genres: [] });
+  }
+  return out;
+}
+
+/* ---------- OMDb ---------- */
+async function om(params) {
+  const u = new URL('https://www.omdbapi.com/');
+  u.searchParams.set('apikey', settings.key);
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+  const r = await fetch(u);
+  return r.json();
+}
+function fatalErr(d) { return d && d.Response === 'False' && /key|limit/i.test(d.Error || ''); }
+
+function applyData(f, d) {
+  f.imdbID = d.imdbID;
+  f.name = d.Title;
+  f.released = parseInt(d.Year) || null;
+  f.genres = d.Genre && d.Genre !== 'N/A' ? d.Genre.split(',').map(s => s.trim()) : [];
+  f.poster = d.Poster && d.Poster !== 'N/A' ? d.Poster : '';
+  f.imdbRating = d.imdbRating && d.imdbRating !== 'N/A' ? d.imdbRating : '';
+  f.plot = d.Plot && d.Plot !== 'N/A' ? d.Plot : '';
+  f.runtime = d.Runtime && d.Runtime !== 'N/A' ? parseInt(d.Runtime) || 0 : 0;
+  f.director = d.Director && d.Director !== 'N/A' ? d.Director : '';
+  f.matched = true;
+  f.failed = false;
+}
+
+async function cacheOne(f) {
+  if (!f.poster || !f.imdbID || blobURLs.has(f.imdbID)) return true;
+  try {
+    const r = await fetch(f.poster);
+    if (!r.ok) return false;
+    const b = await r.blob();
+    await dbPut('posters', { key: f.imdbID, blob: b });
+    blobURLs.set(f.imdbID, URL.createObjectURL(b));
+    return true;
+  } catch (e) { return false; }
+}
+
+async function matchFilm(f) {
+  let d = await om({ t: f.title, plot: 'short' });
+  if (fatalErr(d)) throw new Error(d.Error);
+  if (d.Response === 'False') {
+    const s = await om({ s: f.title });
+    if (fatalErr(s)) throw new Error(s.Error);
+    if (s.Response === 'True' && s.Search && s.Search.length) {
+      d = await om({ i: s.Search[0].imdbID, plot: 'short' });
+      if (d.Response === 'False') return false;
+    } else return false;
+  }
+  applyData(f, d);
+  await saveFilm(f);
+  await cacheOne(f);
+  return true;
+}
+
+async function enrichAll() {
+  if (busy) return;
+  if (!settings.key) { toast('Önce Ayarlar\u2019dan OMDb API anahtarını gir'); return; }
+  const todo = films.filter(f => !f.matched);
+  if (!todo.length) { toast('Eşleşmeyen film yok'); return; }
+  busy = true;
+  let ok = 0, bad = 0, i = 0;
+  try {
+    for (const f of todo) {
+      i++;
+      toast(`Eşleştiriliyor ${i}/${todo.length} · ${f.title}`, true);
+      try {
+        const r = await matchFilm(f);
+        if (r) ok++; else { bad++; f.failed = true; await saveFilm(f); }
+      } catch (e) {
+        if (e instanceof TypeError) { toast('İnternet yok, daha sonra tekrar dene'); busy = false; render(); return; }
+        toast('OMDb: ' + e.message); busy = false; render(); return;
+      }
+      if (i % 6 === 0) render();
+      await new Promise(r => setTimeout(r, 120));
+    }
+  } finally { busy = false; }
+  render();
+  toast(`Bitti: ${ok} eşleşti${bad ? ', ' + bad + ' eşleşmedi (filme dokunup elle seç)' : ''}`);
+}
+
+async function cachePosters() {
+  if (!navigator.onLine) return;
+  let fails = 0;
+  for (const f of films) {
+    if (f.poster && f.imdbID && !blobURLs.has(f.imdbID)) {
+      const ok = await cacheOne(f);
+      if (!ok && ++fails >= 3) return;
+    }
+  }
+}
+
+/* ---------- Views ---------- */
+const RATE_ICON = { 1: '👍', 0: '😐', '-1': '👎' };
+const RATE_CLS = { 1: 'p', 0: 'm', '-1': 'n' };
+
+function sortList(a) {
+  const s = ui.sort;
+  return a.slice().sort((x, y) => {
+    if (s === 'old') return x.year - y.year || x.idx - y.idx;
+    if (s === 'az') return (x.name || x.title).localeCompare(y.name || y.title, 'tr');
+    if (s === 'imdb') return (parseFloat(y.imdbRating) || 0) - (parseFloat(x.imdbRating) || 0);
+    return y.year - x.year || y.idx - x.idx;
+  });
+}
+
+function cellHTML(f) {
+  const src = posterSrc(f);
+  return `<button class="cell" data-act="open" data-id="${f.id}">
+    ${src ? `<img src="${esc(src)}" loading="lazy" referrerpolicy="no-referrer" alt="">` : ''}
+    <div class="ph" style="${src ? 'display:none' : ''}">${esc(f.name || f.title)}</div>
+    <span class="pill ${RATE_CLS[f.rating]}">${RATE_ICON[f.rating]}</span>
+    ${f.count > 1 ? `<span class="rw">↻ ${f.count}</span>` : ''}
+    ${!f.matched ? '<span class="q">?</span>' : ''}
+  </button>`;
+}
+
+function renderLog() {
+  const yrs = [...new Set(films.map(f => f.year))].sort((a, b) => b - a);
+  if (ui.year !== 'all' && !yrs.includes(ui.year)) ui.year = yrs[0] ?? 'all';
+  const base = films.filter(f => ui.year === 'all' || f.year === ui.year);
+  const gc = {};
+  base.forEach(f => (f.genres || []).forEach(g => { gc[g] = (gc[g] || 0) + 1; }));
+  const genres = Object.entries(gc).sort((a, b) => b[1] - a[1]).map(e => e[0]);
+  if (ui.genre !== 'all' && !genres.includes(ui.genre)) ui.genre = 'all';
+  const list = sortList(base.filter(f =>
+    (ui.rate === 'all' || f.rating === ui.rate) &&
+    (ui.genre === 'all' || (f.genres || []).includes(ui.genre))));
+  const cnt = r => base.filter(f => f.rating === r).length;
+  const rewatch = base.reduce((a, f) => a + Math.max(0, f.count - 1), 0);
+
+  let h = `<h1>Film Günlüğüm</h1><div class="sub">${films.length} kayıt</div>`;
+  if (!films.length) {
+    return h + `<div class="empty">Henüz film yok.<br><br>Ayarlar sekmesinden <b>Notlardan içe aktar</b> ile<br>listeni yapıştır.</div>`;
+  }
+  h += `<div class="chips"><button class="chip ${ui.year === 'all' ? 'on' : ''}" data-act="year" data-v="all">Tümü</button>` +
+    yrs.map(y => `<button class="chip ${ui.year === y ? 'on' : ''}" data-act="year" data-v="${y}">${y}</button>`).join('') + `</div>`;
+  h += `<div class="bar">
+    <div class="seg">
+      <button class="${ui.rate === 'all' ? 'on' : ''}" data-act="rate" data-v="all">Hepsi</button>
+      <button class="${ui.rate === 1 ? 'on' : ''}" data-act="rate" data-v="1">👍</button>
+      <button class="${ui.rate === 0 ? 'on' : ''}" data-act="rate" data-v="0">😐</button>
+      <button class="${ui.rate === -1 ? 'on' : ''}" data-act="rate" data-v="-1">👎</button>
+    </div>
+    <select id="genreSel"><option value="all">Tüm türler</option>${genres.map(g => `<option ${ui.genre === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
+    <select id="sortSel">
+      <option value="new" ${ui.sort === 'new' ? 'selected' : ''}>Son izlenen</option>
+      <option value="old" ${ui.sort === 'old' ? 'selected' : ''}>İlk izlenen</option>
+      <option value="az" ${ui.sort === 'az' ? 'selected' : ''}>A–Z</option>
+      <option value="imdb" ${ui.sort === 'imdb' ? 'selected' : ''}>IMDb puanı</option>
+    </select></div>`;
+  h += `<div class="sum"><span><b>${base.length}</b> film</span><span>↻ <b>${rewatch}</b> tekrar</span><span>👍 <b>${cnt(1)}</b></span><span>😐 <b>${cnt(0)}</b></span><span>👎 <b>${cnt(-1)}</b></span></div>`;
+  h += list.length ? `<div class="grid">${list.map(cellHTML).join('')}</div>` : `<div class="empty">Bu filtreyle film yok.</div>`;
+  return h;
+}
+
+function bars(entries) {
+  const max = Math.max(1, ...entries.map(e => e[1]));
+  return entries.map(([k, v]) => `<div class="brow"><span>${esc(k)}</span><div class="bt"><div class="bf" style="width:${v / max * 100}%"></div></div><b>${v}</b></div>`).join('');
+}
+
+function renderStats() {
+  const yrs = [...new Set(films.map(f => f.year))].sort((a, b) => b - a);
+  const base = films.filter(f => ui.year === 'all' || f.year === ui.year);
+  let h = `<h1>İstatistik</h1><div class="chips"><button class="chip ${ui.year === 'all' ? 'on' : ''}" data-act="year" data-v="all">Tümü</button>` +
+    yrs.map(y => `<button class="chip ${ui.year === y ? 'on' : ''}" data-act="year" data-v="${y}">${y}</button>`).join('') + `</div>`;
+  if (!base.length) return h + `<div class="empty">Veri yok.</div>`;
+  const watches = base.reduce((a, f) => a + f.count, 0);
+  const mins = base.reduce((a, f) => a + (f.runtime || 0) * f.count, 0);
+  const liked = base.filter(f => f.rating === 1).length;
+  const rated = base.map(f => parseFloat(f.imdbRating)).filter(x => x);
+  const avg = rated.length ? (rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(1) : '–';
+  h += `<div class="kpis">
+    <div class="kpi"><b>${base.length}</b><span>film</span></div>
+    <div class="kpi"><b>${watches}</b><span>toplam izleme</span></div>
+    <div class="kpi"><b>${Math.round(mins / 60)} sa</b><span>toplam süre</span></div>
+    <div class="kpi"><b>%${Math.round(liked / base.length * 100)}</b><span>beğenme oranı</span></div>
+    <div class="kpi"><b>${avg}</b><span>ort. IMDb puanı</span></div>
+    <div class="kpi"><b>${base.filter(f => f.count > 1).length}</b><span>tekrar izlenen film</span></div></div>`;
+  h += `<div class="card"><h3>Beğeni dağılımı</h3>${bars([['👍 Beğendim', base.filter(f => f.rating === 1).length], ['😐 Ortalama', base.filter(f => f.rating === 0).length], ['👎 Beğenmedim', base.filter(f => f.rating === -1).length]])}</div>`;
+  const gc = {};
+  base.forEach(f => (f.genres || []).forEach(g => { gc[g] = (gc[g] || 0) + 1; }));
+  const gs = Object.entries(gc).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  if (gs.length) h += `<div class="card"><h3>Türler</h3>${bars(gs)}</div>`;
+  if (ui.year === 'all' && yrs.length > 1) {
+    h += `<div class="card"><h3>Yıllara göre</h3>${bars(yrs.slice().reverse().map(y => [String(y), films.filter(f => f.year === y).length]))}</div>`;
+  }
+  const best = base.filter(f => f.count > 1).sort((a, b) => b.count - a.count).slice(0, 8);
+  if (best.length) h += `<div class="card"><h3>En çok tekrar izlenenler</h3>${bars(best.map(f => [f.name || f.title, f.count]))}</div>`;
+  return h;
+}
+
+function renderSettings() {
+  const unm = films.filter(f => !f.matched).length;
+  return `<h1>Ayarlar</h1><div class="sub">Tüm veriler sadece bu telefonda saklanır</div>
+  <div class="card"><h3>OMDb API anahtarı</h3>
+    <p>Poster, tür ve IMDb puanı için gerekli (ücretsiz). <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com/apikey.aspx</a> adresinden e-postanla al (günlük 1000 istek).</p>
+    <input type="password" id="keyIn" placeholder="API anahtarı" value="${esc(settings.key)}" autocomplete="off" autocapitalize="off">
+    <button class="btn pr" data-act="savekey">Kaydet</button></div>
+  <div class="card"><h3>Notlardan içe aktar</h3>
+    <p>Notlar uygulamasındaki listeni kopyalayıp yapıştır. (x2), + ve − işaretleri otomatik okunur.</p>
+    <button class="btn" data-act="import">Listeyi yapıştır</button>
+    <p>Eşleşmeyen film: <b>${unm}</b> / ${films.length}</p>
+    <button class="btn" data-act="enrich">Eşleşmeyenleri IMDb\u2019den getir</button></div>
+  <div class="card"><h3>Yedek</h3>
+    <p>iOS bazen tarayıcı verisini temizleyebilir. Ara sıra yedek al.</p>
+    <button class="btn" data-act="export">Yedek al (.json)</button>
+    <button class="btn" data-act="restore">Yedekten geri yükle</button>
+    <input type="file" id="restoreIn" accept="application/json,.json" style="display:none">
+    <button class="btn dn" data-act="wipe">Tüm verileri sil</button></div>`;
+}
+
+function render() {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
+  $('#fab').style.display = ui.tab === 'log' ? 'block' : 'none';
+  const y = window.scrollY;
+  $('#view').innerHTML = ui.tab === 'log' ? renderLog() : ui.tab === 'stats' ? renderStats() : renderSettings();
+  window.scrollTo(0, y);
+}
+
+/* ---------- Sheets ---------- */
+function openSheet(html) {
+  $('#sheetRoot').innerHTML = `<div class="ov" data-act="close"></div><div class="sheet"><div class="grab"></div>${html}</div>`;
+  document.body.classList.add('lock');
+}
+function closeSheet() { $('#sheetRoot').innerHTML = ''; document.body.classList.remove('lock'); }
+const getF = id => films.find(f => f.id === id);
+
+function openDetail(id) {
+  const f = getF(id); if (!f) return;
+  const src = posterSrc(f);
+  const yrs = [...new Set([...films.map(x => x.year), f.year])].sort((a, b) => b - a);
+  openSheet(`
+    <div class="dhead">
+      <div class="pz">${src ? `<img src="${esc(src)}" referrerpolicy="no-referrer" alt="">` : `<div class="ph">${esc(f.title)}</div>`}</div>
+      <div>
+        <h2>${esc(f.name || f.title)}</h2>
+        <div class="mu">${[f.released, f.runtime ? f.runtime + ' dk' : '', f.director].filter(Boolean).map(esc).join(' · ')}</div>
+        ${f.imdbRating ? `<div style="margin:6px 0">⭐ ${esc(f.imdbRating)} <span class="mu">IMDb</span></div>` : ''}
+        <div class="chips" style="flex-wrap:wrap;overflow:visible">${(f.genres || []).map(g => `<span class="chip g">${esc(g)}</span>`).join('')}</div>
+      </div>
+    </div>
+    ${f.plot ? `<p class="plot">${esc(f.plot)}</p>` : ''}
+    ${!f.matched ? `<p class="mu">Bu film IMDb ile eşleşmedi. Aşağıdan elle seçebilirsin.</p>` : ''}
+    <div class="mu">Notlardaki ad: ${esc(f.title)}</div>
+    <div class="lbl">Puanım</div>
+    <div class="seg" style="justify-content:space-between">
+      <button class="${f.rating === 1 ? 'on' : ''}" data-act="setrate" data-id="${f.id}" data-v="1" style="flex:1">👍 Beğendim</button>
+      <button class="${f.rating === 0 ? 'on' : ''}" data-act="setrate" data-id="${f.id}" data-v="0" style="flex:1">😐 Orta</button>
+      <button class="${f.rating === -1 ? 'on' : ''}" data-act="setrate" data-id="${f.id}" data-v="-1" style="flex:1">👎 Kötü</button>
+    </div>
+    <div class="row"><span>İzleme sayısı</span>
+      <div class="stepper"><button data-act="cnt" data-id="${f.id}" data-d="-1">−</button><b>${f.count}</b><button data-act="cnt" data-id="${f.id}" data-d="1">+</button></div></div>
+    <div class="row"><span>İzlendiği yıl</span>
+      <select id="dYear" data-id="${f.id}">${yrs.map(y => `<option ${y === f.year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
+    <button class="btn" data-act="change" data-id="${f.id}">IMDb eşleşmesini değiştir</button>
+    <button class="btn dn" data-act="del" data-id="${f.id}">Günlükten sil</button>`);
+}
+
+function openSearch(mode, id) {
+  const f = id ? getF(id) : null;
+  openSheet(`<h2 style="margin:0 0 10px">${mode === 'add' ? 'Film ekle' : 'Eşleşmeyi seç'}</h2>
+    <div style="display:flex;gap:8px"><input type="text" id="sQ" placeholder="Film adı (İngilizce)" value="${esc(f ? f.title : '')}" data-mode="${mode}" data-id="${id || ''}">
+    <input type="number" id="sY" placeholder="Yıl" style="width:84px" inputmode="numeric"></div>
+    <button class="btn pr" data-act="dosearch" data-mode="${mode}" data-id="${id || ''}">Ara</button>
+    <div id="sRes"></div>`);
+}
+
+async function doSearch(mode, id) {
+  if (!settings.key) { toast('Önce API anahtarını gir'); return; }
+  const q = $('#sQ').value.trim(); if (!q) return;
+  const y = $('#sY').value.trim();
+  $('#sRes').innerHTML = '<p class="mu">Aranıyor…</p>';
+  try {
+    const p = { s: q };
+    if (/^\d{4}$/.test(y)) p.y = y;
+    const d = await om(p);
+    if (d.Response === 'False') { $('#sRes').innerHTML = `<p class="mu">${esc(d.Error || 'Sonuç yok')}</p>`; return; }
+    $('#sRes').innerHTML = d.Search.map(r => `<button class="res" data-act="pick" data-mode="${mode}" data-id="${id || ''}" data-imdb="${esc(r.imdbID)}">
+      <div class="t">${r.Poster && r.Poster !== 'N/A' ? `<img src="${esc(r.Poster)}" referrerpolicy="no-referrer" alt="">` : ''}</div>
+      <div><b>${esc(r.Title)}</b><div class="mu">${esc(r.Year)} · ${esc(r.Type)}</div></div></button>`).join('');
+  } catch (e) { $('#sRes').innerHTML = '<p class="mu">Bağlantı hatası (internet var mı?)</p>'; }
+}
+
+async function pick(mode, id, imdb) {
+  toast('Getiriliyor…', true);
+  try {
+    const d = await om({ i: imdb, plot: 'short' });
+    if (d.Response === 'False') { toast(d.Error || 'Hata'); return; }
+    let f;
+    if (mode === 'add') {
+      const yr = ui.year === 'all' ? new Date().getFullYear() : ui.year;
+      const mx = Math.max(0, ...films.filter(x => x.year === yr).map(x => x.idx));
+      f = { id: uid(), year: yr, idx: mx + 1, title: d.Title, count: 1, rating: 0, genres: [] };
+      films.push(f);
+    } else f = getF(id);
+    applyData(f, d);
+    await saveFilm(f);
+    await cacheOne(f);
+    render();
+    toast('Tamam');
+    openDetail(f.id);
+  } catch (e) { toast('Bağlantı hatası'); }
+}
+
+function openImport() {
+  openSheet(`<h2 style="margin:0 0 6px">Notlardan içe aktar</h2>
+    <p class="mu">Listeyi yapıştır. "2024 Film Listesi:" gibi yıl başlıkları otomatik algılanır.</p>
+    <textarea id="impText" placeholder="2024 Film Listesi:&#10;1. Oldboy&#10;2. Other Life&#10;4. The Family Plan +&#10;7. Get Smart (x2) +"></textarea>
+    <div class="row"><span class="mu">Başlıksız listeler için yıl</span><input type="number" id="impYear" inputmode="numeric" style="width:90px" placeholder="2023"></div>
+    <label class="row mu"><span>Mevcut kayıtları silip değiştir</span><input type="checkbox" id="impRep"></label>
+    <div id="impPrev" class="mu"></div>
+    <button class="btn pr" data-act="doimport">İçe aktar</button>`);
+}
+function impPreview() {
+  const items = parseNotes($('#impText').value, parseInt($('#impYear').value) || 0);
+  const by = {};
+  items.forEach(i => { by[i.year || '?'] = (by[i.year || '?'] || 0) + 1; });
+  $('#impPrev').textContent = items.length ? `${items.length} film bulundu: ` + Object.entries(by).map(([y, n]) => `${y}: ${n}`).join(', ') : '';
+}
+async function doImport() {
+  const items = parseNotes($('#impText').value, parseInt($('#impYear').value) || 0);
+  if (!items.length) { toast('Film bulunamadı'); return; }
+  if (items.some(i => !i.year)) { toast('Başlıksız liste için yıl gir'); return; }
+  if ($('#impRep').checked) { films = []; await dbClear('films'); }
+  const have = new Set(films.map(f => f.year + '|' + norm(f.title)));
+  let added = 0;
+  for (const it of items) {
+    const k = it.year + '|' + norm(it.title);
+    if (have.has(k)) continue;
+    have.add(k); films.push(it); await saveFilm(it); added++;
+  }
+  closeSheet();
+  ui.year = 'all'; ui.tab = 'log';
+  render();
+  toast(`${added} film eklendi`);
+  if (settings.key) enrichAll(); else toast(`${added} film eklendi. Poster için Ayarlar\u2019dan API anahtarı gir`);
+}
+
+/* ---------- Backup ---------- */
+async function exportJSON() {
+  const file = new File([JSON.stringify({ v: 1, films }, null, 1)], 'film-gunlugu-yedek.json', { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+}
+async function restoreJSON(file) {
+  try {
+    const d = JSON.parse(await file.text());
+    if (!d.films || !Array.isArray(d.films)) throw 0;
+    if (!confirm(`${d.films.length} film yüklenecek. Mevcut kayıtlar silinsin mi?\nTamam = değiştir, İptal = birleştir`)) {
+      const have = new Set(films.map(f => f.year + '|' + norm(f.title)));
+      for (const f of d.films) { if (!have.has(f.year + '|' + norm(f.title))) { films.push(f); await saveFilm(f); } }
+    } else {
+      films = d.films; await dbClear('films');
+      for (const f of films) await saveFilm(f);
+    }
+    render(); toast('Geri yüklendi'); cachePosters();
+  } catch (e) { toast('Geçersiz yedek dosyası'); }
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  switch (a) {
+    case 'tab': ui.tab = el.dataset.tab; window.scrollTo(0, 0); render(); break;
+    case 'year': ui.year = el.dataset.v === 'all' ? 'all' : +el.dataset.v; render(); break;
+    case 'rate': ui.rate = el.dataset.v === 'all' ? 'all' : +el.dataset.v; render(); break;
+    case 'open': openDetail(id); break;
+    case 'close': closeSheet(); break;
+    case 'add': openSearch('add'); break;
+    case 'setrate': { const f = getF(id); f.rating = +el.dataset.v; await saveFilm(f); render(); openDetail(id); break; }
+    case 'cnt': { const f = getF(id); f.count = Math.max(1, f.count + +el.dataset.d); await saveFilm(f); render(); openDetail(id); break; }
+    case 'change': openSearch('change', id); break;
+    case 'del': if (confirm('Bu film günlükten silinsin mi?')) { films = films.filter(f => f.id !== id); await dbDel('films', id); closeSheet(); render(); } break;
+    case 'dosearch': doSearch(el.dataset.mode, id); break;
+    case 'pick': pick(el.dataset.mode, id, el.dataset.imdb); break;
+    case 'savekey': settings.key = $('#keyIn').value.trim(); await saveSettings(); toast('Kaydedildi'); break;
+    case 'import': openImport(); break;
+    case 'doimport': doImport(); break;
+    case 'enrich': enrichAll(); break;
+    case 'export': exportJSON(); break;
+    case 'restore': $('#restoreIn').click(); break;
+    case 'wipe':
+      if (confirm('TÜM film kayıtları silinecek. Emin misin?')) {
+        films = []; await dbClear('films'); await dbClear('posters'); blobURLs.clear(); render(); toast('Silindi');
+      } break;
+  }
+});
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.id === 'genreSel') { ui.genre = t.value; render(); }
+  else if (t.id === 'sortSel') { ui.sort = t.value; render(); }
+  else if (t.id === 'dYear') {
+    const f = getF(t.dataset.id);
+    f.year = +t.value;
+    f.idx = Math.max(0, ...films.filter(x => x.year === f.year && x !== f).map(x => x.idx)) + 1;
+    await saveFilm(f); render();
+  } else if (t.id === 'restoreIn' && t.files[0]) { await restoreJSON(t.files[0]); t.value = ''; }
+});
+document.addEventListener('input', e => { if (e.target.id === 'impText' || e.target.id === 'impYear') impPreview(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'sQ') doSearch(e.target.dataset.mode, e.target.dataset.id);
+});
+// broken poster image -> show placeholder
+document.addEventListener('error', e => {
+  const im = e.target;
+  if (im.tagName === 'IMG' && im.closest('.cell')) { im.style.display = 'none'; const ph = im.parentElement.querySelector('.ph'); if (ph) ph.style.display = 'flex'; }
+}, true);
+
+/* ---------- Init ---------- */
+(async function init() {
+  try {
+    db = await openDB();
+    films = await dbAll('films');
+    for (const p of await dbAll('posters')) blobURLs.set(p.key, URL.createObjectURL(p.blob));
+    const s = await dbGet('kv', 'settings');
+    if (s && s.v) settings = s.v;
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  } catch (e) { toast('Depolama açılamadı: veriler kalıcı olmayabilir'); }
+  const yrs = [...new Set(films.map(f => f.year))].sort((a, b) => b - a);
+  ui.year = yrs.length ? yrs[0] : 'all';
+  render();
+  cachePosters();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>

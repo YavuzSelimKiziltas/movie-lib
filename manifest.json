@@ -1,0 +1,12 @@
+{
+  "name": "Movie Library",
+  "short_name": "Movies",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14181c",
+  "theme_color": "#14181c",
+  "icons": [
+    {"src": "icon.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

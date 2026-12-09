@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Filmlerim">
+<meta name="apple-mobile-web-app-title" content="Movies">
 <meta name="theme-color" content="#14181c">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
-<title>Film Günlüğüm</title>
+<title>Movie Library</title>
 <style>
 :root{--bg:#14181c;--card:#1f252b;--card2:#2a323a;--tx:#e8eef2;--mu:#8a98a5;--gr:#00e054;--or:#ff8000;--bl:#40bcf4;--rd:#ff4d4f;--tabh:58px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -85,6 +85,10 @@ input[type=password],input[type=text]{width:100%}
 .bf{height:100%;background:var(--gr);border-radius:9px}
 .brow b{width:30px;text-align:right}
 a{color:var(--bl)}
+.in{margin-top:8px}
+details{margin:8px 0;color:var(--mu);font-size:13px;line-height:1.5}
+summary{color:var(--bl);cursor:pointer}
+details ol{padding-left:18px;margin:6px 0}
 </style>
 </head>
 <body>
@@ -140,7 +144,7 @@ const blobURLs = new Map();
 const ui = { tab: 'log', year: 'all', rate: 'all', genre: 'all', sort: 'new' };
 let busy = false;
 
-const saveFilm = f => dbPut('films', f);
+const saveFilm = async f => { await dbPut('films', f); markDirty(); };
 const saveSettings = () => dbPut('kv', { k: 'settings', v: settings });
 
 function posterSrc(f) {
@@ -316,7 +320,7 @@ function renderLog() {
   const cnt = r => base.filter(f => f.rating === r).length;
   const rewatch = base.reduce((a, f) => a + Math.max(0, f.count - 1), 0);
 
-  let h = `<h1>Film Günlüğüm</h1><div class="sub">${films.length} kayıt</div>`;
+  let h = `<h1>Movie Library</h1><div class="sub">${films.length} kayıt</div>`;
   if (!films.length) {
     return h + `<div class="empty">Henüz film yok.<br><br>Ayarlar sekmesinden <b>Notlardan içe aktar</b> ile<br>listeni yapıştır.</div>`;
   }
@@ -389,6 +393,21 @@ function renderSettings() {
     <button class="btn" data-act="import">Listeyi yapıştır</button>
     <p>Eşleşmeyen film: <b>${unm}</b> / ${films.length}</p>
     <button class="btn" data-act="enrich">Eşleşmeyenleri IMDb\u2019den getir</button></div>
+  <div class="card"><h3>GitHub senkronu</h3>
+    <p>Liste, <b>private</b> bir repoya <b>${esc((settings.gh && settings.gh.path) || 'filmler.json')}</b> olarak otomatik yedeklenir. Uygulama açılırken repoda daha yeni sürüm varsa onu çeker. OMDb anahtarı ve token repoya gitmez.</p>
+    <input class="in" type="text" id="ghRepo" placeholder="kullaniciadi/repo-adi" value="${esc(settings.gh ? settings.gh.repo : '')}" autocapitalize="off" autocorrect="off">
+    <input class="in" type="password" id="ghTok" placeholder="Fine-grained token" value="${esc(settings.gh ? settings.gh.token : '')}" autocomplete="off">
+    <input class="in" type="text" id="ghPath" placeholder="filmler.json" value="${esc(settings.gh ? settings.gh.path : 'filmler.json')}" autocapitalize="off">
+    <details><summary>Token nasıl alınır?</summary><ol>
+      <li>Private repo oluştur ve "Add a README file" kutusunu işaretle.</li>
+      <li>GitHub → profil resmi → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.</li>
+      <li>Repository access: <b>Only select repositories</b>, sadece bu repoyu seç.</li>
+      <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
+      <li>Oluşan token'ı kopyalayıp buraya yapıştır.</li></ol></details>
+    <button class="btn pr" data-act="ghsave">Kaydet ve eşitle</button>
+    <button class="btn" data-act="ghpull">Repodan zorla çek</button>
+    <button class="btn dn" data-act="ghoff">Bağlantıyı kaldır</button>
+    <p id="ghStat">${esc(ghStatText())}</p></div>
   <div class="card"><h3>Yedek</h3>
     <p>iOS bazen tarayıcı verisini temizleyebilir. Ara sıra yedek al.</p>
     <button class="btn" data-act="export">Yedek al (.json)</button>
@@ -430,6 +449,7 @@ function openDetail(id) {
     ${f.plot ? `<p class="plot">${esc(f.plot)}</p>` : ''}
     ${!f.matched ? `<p class="mu">Bu film IMDb ile eşleşmedi. Aşağıdan elle seçebilirsin.</p>` : ''}
     <div class="mu">Notlardaki ad: ${esc(f.title)}</div>
+    ${f.watchedAt ? `<div class="mu">Eklenme tarihi: ${esc(new Date(f.watchedAt + 'T00:00').toLocaleDateString('tr-TR'))}</div>` : ''}
     <div class="lbl">Puanım</div>
     <div class="seg" style="justify-content:space-between">
       <button class="${f.rating === 1 ? 'on' : ''}" data-act="setrate" data-id="${f.id}" data-v="1" style="flex:1">👍 Beğendim</button>
@@ -447,8 +467,10 @@ function openDetail(id) {
 function openSearch(mode, id) {
   const f = id ? getF(id) : null;
   openSheet(`<h2 style="margin:0 0 10px">${mode === 'add' ? 'Film ekle' : 'Eşleşmeyi seç'}</h2>
+    ${mode === 'add' ? `<p class="mu" style="margin:0 0 8px">İzleme yılı telefonun tarihinden alınır (${new Date().getFullYear()}).</p>` : ''}
     <div style="display:flex;gap:8px"><input type="text" id="sQ" placeholder="Film adı (İngilizce)" value="${esc(f ? f.title : '')}" data-mode="${mode}" data-id="${id || ''}">
-    <input type="number" id="sY" placeholder="Yıl" style="width:84px" inputmode="numeric"></div>
+    <input type="number" id="sY" placeholder="Çıkış yılı" style="width:104px" inputmode="numeric"></div>
+    <p class="mu" style="margin:6px 0 0">Çıkış yılı isteğe bağlı, aynı adlı filmleri ayırmak için.</p>
     <button class="btn pr" data-act="dosearch" data-mode="${mode}" data-id="${id || ''}">Ara</button>
     <div id="sRes"></div>`);
 }
@@ -476,10 +498,14 @@ async function pick(mode, id, imdb) {
     if (d.Response === 'False') { toast(d.Error || 'Hata'); return; }
     let f;
     if (mode === 'add') {
-      const yr = ui.year === 'all' ? new Date().getFullYear() : ui.year;
+      const now = new Date();
+      const yr = now.getFullYear();
+      const p2 = n => String(n).padStart(2, '0');
       const mx = Math.max(0, ...films.filter(x => x.year === yr).map(x => x.idx));
-      f = { id: uid(), year: yr, idx: mx + 1, title: d.Title, count: 1, rating: 0, genres: [] };
+      f = { id: uid(), year: yr, idx: mx + 1, title: d.Title, count: 1, rating: 0, genres: [],
+            watchedAt: `${yr}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}` };
       films.push(f);
+      if (ui.year !== 'all') ui.year = yr;
     } else f = getF(id);
     applyData(f, d);
     await saveFilm(f);
@@ -548,6 +574,132 @@ async function restoreJSON(file) {
   } catch (e) { toast('Geçersiz yedek dosyası'); }
 }
 
+/* ---------- GitHub sync ---------- */
+const gh = () => (settings.gh && settings.gh.token && settings.gh.repo) ? settings.gh : null;
+let ghTimer = null, syncing = false, dirtyVer = 0, lastCheck = 0, errShown = false;
+
+function markDirty() {
+  dirtyVer++;
+  if (!settings.ghDirty) { settings.ghDirty = true; saveSettings(); }
+  scheduleSync();
+}
+function scheduleSync() { if (!gh()) return; clearTimeout(ghTimer); ghTimer = setTimeout(() => syncNow(false), 4000); }
+function ghStatText() {
+  if (!gh()) return 'Bağlı değil';
+  return (settings.lastSync ? 'Son eşitleme: ' + new Date(settings.lastSync).toLocaleString('tr-TR') : 'Henüz eşitlenmedi') +
+    (settings.ghDirty ? ' · gönderilmeyi bekleyen değişiklik var' : '');
+}
+const ghFile = () => {
+  const g = gh();
+  return 'https://api.github.com/repos/' + g.repo + '/contents/' + (g.path || 'filmler.json').split('/').map(encodeURIComponent).join('/');
+};
+const ghHead = extra => Object.assign({ Authorization: 'Bearer ' + gh().token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, extra || {});
+function b64enc(str) {
+  const b = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function b64dec(b64) {
+  const bin = atob(b64.replace(/\s/g, ''));
+  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+function ghError(r) {
+  const e = new Error(r.status === 401 ? 'GitHub: token geçersiz ya da süresi dolmuş' : r.status === 403 ? 'GitHub: izin yok ya da istek limiti' : 'GitHub hatası ' + r.status);
+  e.status = r.status;
+  return e;
+}
+async function ghGet() {
+  const r = await fetch(ghFile(), { headers: ghHead(), cache: 'no-store' });
+  if (r.status === 404) {
+    const rr = await fetch('https://api.github.com/repos/' + gh().repo, { headers: ghHead(), cache: 'no-store' });
+    if (!rr.ok) throw new Error('Repo bulunamadı ya da token bu repoya erişemiyor');
+    return null;
+  }
+  if (!r.ok) throw ghError(r);
+  const j = await r.json();
+  let text;
+  if (j.content) text = b64dec(j.content);
+  else {
+    const r2 = await fetch(ghFile(), { headers: ghHead({ Accept: 'application/vnd.github.raw+json' }), cache: 'no-store' });
+    if (!r2.ok) throw ghError(r2);
+    text = await r2.text();
+  }
+  const data = JSON.parse(text);
+  if (!data || !Array.isArray(data.films)) throw new Error('Repodaki dosya geçerli bir liste değil');
+  return { sha: j.sha, data };
+}
+async function ghPut(sha) {
+  const body = {
+    message: 'Movie Library ' + new Date().toISOString(),
+    content: b64enc(JSON.stringify({ v: 2, updated: new Date().toISOString(), films }, null, 1))
+  };
+  if (sha) body.sha = sha;
+  const r = await fetch(ghFile(), { method: 'PUT', headers: ghHead({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
+  if (r.status === 409) { const e = new Error('çakışma'); e.code = 'conflict'; throw e; }
+  if (!r.ok) throw ghError(r);
+  const j = await r.json();
+  return j.content.sha;
+}
+async function applyRemote(remote) {
+  films = remote.data.films;
+  await dbClear('films');
+  for (const f of films) await dbPut('films', f);
+  settings.ghSha = remote.sha;
+  settings.ghDirty = false;
+  const yrs = [...new Set(films.map(f => f.year))].sort((a, b) => b - a);
+  if (ui.year !== 'all' && !yrs.includes(ui.year)) ui.year = yrs.length ? yrs[0] : 'all';
+  render();
+  cachePosters();
+}
+async function syncNow(manual, forcePull, retry) {
+  if (!gh() || syncing) return;
+  if (!navigator.onLine) { if (manual) toast('İnternet yok, bağlanınca eşitlenecek'); return; }
+  syncing = true; lastCheck = Date.now();
+  const ver = dirtyVer;
+  let msg = '';
+  try {
+    const remote = await ghGet();
+    if (!remote) {
+      if (films.length) {
+        settings.ghSha = await ghPut(null);
+        if (dirtyVer === ver) settings.ghDirty = false;
+        msg = 'GitHub\u2019a yüklendi';
+      } else msg = 'Repoda henüz dosya yok';
+    } else if (forcePull) {
+      await applyRemote(remote); msg = `Repodan ${films.length} film alındı`;
+    } else if (remote.sha === settings.ghSha) {
+      if (settings.ghDirty && films.length) {
+        settings.ghSha = await ghPut(remote.sha);
+        if (dirtyVer === ver) settings.ghDirty = false;
+        msg = 'Eşitlendi';
+      } else { if (!films.length) settings.ghDirty = false; msg = 'Güncel'; }
+    } else {
+      const localChanged = settings.ghDirty || !settings.ghSha;
+      if (!films.length || !localChanged) {
+        await applyRemote(remote); msg = `Repodan ${films.length} film alındı`;
+      } else {
+        const n = remote.data.films.length;
+        const take = confirm(`Repodaki liste (${n} film) ile telefondaki liste (${films.length} film) farklı.\n\nTamam = repodakini al (telefondaki değişiklikler gider)\nİptal = telefondakini gönder (repodaki ezilir)`);
+        if (take) { await applyRemote(remote); msg = 'Repodan alındı'; }
+        else { settings.ghSha = await ghPut(remote.sha); if (dirtyVer === ver) settings.ghDirty = false; msg = 'Telefondaki liste gönderildi'; }
+      }
+    }
+    settings.lastSync = Date.now();
+    errShown = false;
+    await saveSettings();
+    if (manual && msg) toast(msg);
+  } catch (e) {
+    if (e.code === 'conflict' && !retry) { syncing = false; return await syncNow(manual, forcePull, true); }
+    if (e instanceof TypeError) { if (manual) toast('GitHub\u2019a ulaşılamadı'); }
+    else if (manual || !errShown) { toast(e.message); errShown = true; }
+  } finally {
+    syncing = false;
+    const el = $('#ghStat'); if (el) el.textContent = ghStatText();
+    if (settings.ghDirty && dirtyVer !== ver) scheduleSync();
+  }
+}
+
 /* ---------- Events ---------- */
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
@@ -562,7 +714,7 @@ document.addEventListener('click', async e => {
     case 'setrate': { const f = getF(id); f.rating = +el.dataset.v; await saveFilm(f); render(); openDetail(id); break; }
     case 'cnt': { const f = getF(id); f.count = Math.max(1, f.count + +el.dataset.d); await saveFilm(f); render(); openDetail(id); break; }
     case 'change': openSearch('change', id); break;
-    case 'del': if (confirm('Bu film günlükten silinsin mi?')) { films = films.filter(f => f.id !== id); await dbDel('films', id); closeSheet(); render(); } break;
+    case 'del': if (confirm('Bu film günlükten silinsin mi?')) { films = films.filter(f => f.id !== id); await dbDel('films', id); markDirty(); closeSheet(); render(); } break;
     case 'dosearch': doSearch(el.dataset.mode, id); break;
     case 'pick': pick(el.dataset.mode, id, el.dataset.imdb); break;
     case 'savekey': settings.key = $('#keyIn').value.trim(); await saveSettings(); toast('Kaydedildi'); break;
@@ -572,9 +724,27 @@ document.addEventListener('click', async e => {
     case 'export': exportJSON(); break;
     case 'restore': $('#restoreIn').click(); break;
     case 'wipe':
-      if (confirm('TÜM film kayıtları silinecek. Emin misin?')) {
-        films = []; await dbClear('films'); await dbClear('posters'); blobURLs.clear(); render(); toast('Silindi');
+      if (confirm('Telefondaki TÜM film kayıtları silinecek.' + (gh() ? '\nGitHub\u2019daki yedek silinmez; uygulama bir sonraki açılışta onu geri getirir.' : '') + '\nEmin misin?')) {
+        films = []; await dbClear('films'); await dbClear('posters'); blobURLs.clear();
+        settings.ghSha = null; settings.ghDirty = false; await saveSettings();
+        render(); toast('Silindi');
       } break;
+    case 'ghsave': {
+      const repo = $('#ghRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '');
+      const token = $('#ghTok').value.trim();
+      const path = ($('#ghPath').value.trim() || 'filmler.json').replace(/^\/+/, '');
+      if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { toast('Repo (kullanici/repo) ve token gerekli'); break; }
+      if (!settings.gh || settings.gh.repo !== repo || settings.gh.path !== path) settings.ghSha = null;
+      settings.gh = { repo, token, path };
+      await saveSettings();
+      syncNow(true); break;
+    }
+    case 'ghpull':
+      if (!gh()) { toast('Önce GitHub bilgilerini kaydet'); break; }
+      if (confirm('Telefondaki liste repodaki sürümle değiştirilecek. Devam?')) syncNow(true, true);
+      break;
+    case 'ghoff':
+      settings.gh = null; settings.ghSha = null; settings.ghDirty = false; await saveSettings(); render(); toast('Bağlantı kaldırıldı'); break;
   }
 });
 document.addEventListener('change', async e => {
@@ -584,6 +754,7 @@ document.addEventListener('change', async e => {
   else if (t.id === 'dYear') {
     const f = getF(t.dataset.id);
     f.year = +t.value;
+    if (f.watchedAt && +f.watchedAt.slice(0, 4) !== f.year) delete f.watchedAt;
     f.idx = Math.max(0, ...films.filter(x => x.year === f.year && x !== f).map(x => x.idx)) + 1;
     await saveFilm(f); render();
   } else if (t.id === 'restoreIn' && t.files[0]) { await restoreJSON(t.files[0]); t.value = ''; }
@@ -612,6 +783,9 @@ document.addEventListener('error', e => {
   ui.year = yrs.length ? yrs[0] : 'all';
   render();
   cachePosters();
+  syncNow(false);
+  window.addEventListener('online', () => syncNow(false));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastCheck > 60000) syncNow(false); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>

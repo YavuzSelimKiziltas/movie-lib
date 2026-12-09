@@ -1,4 +1,4 @@
-const C = 'fg-v1';
+const C = 'fg-v2';
 const IMG = 'fg-img-v1';
 const SHELL = ['./', './index.html', './manifest.json', './icon.png'];
 
